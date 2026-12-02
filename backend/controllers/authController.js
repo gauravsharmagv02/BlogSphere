@@ -3,7 +3,10 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 
 const generateToken = (id) => {
-  const secret = process.env.JWT_SECRET || 'blogsphere_super_secret_jwt_key_2026';
+  const secret = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'blogsphere_super_secret_jwt_key_2026');
+  if (!secret) {
+    throw new Error('JWT_SECRET environment variable is required in production');
+  }
   return jwt.sign({ id }, secret, {
     expiresIn: '30d'
   });

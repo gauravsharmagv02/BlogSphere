@@ -2,18 +2,18 @@ import axios from 'axios';
 
 const getBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_URL;
-  
-  // Use explicit VITE_API_URL in production when provided
-  if (envUrl && envUrl.trim() !== '') {
-    return envUrl.trim();
-  }
-  
-  // Dynamic host detection for local laptop & mobile/LAN testing
-  const hostname = typeof window !== 'undefined' && window.location.hostname
-    ? window.location.hostname
-    : 'localhost';
 
-  return `http://${hostname}:5000/api`;
+  if (envUrl && envUrl.trim() !== '') {
+    const normalized = envUrl.trim().replace(/\/+$/, '');
+    return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
+  }
+
+  if (import.meta.env.PROD) {
+    console.error('VITE_API_URL is not configured for production.');
+  }
+
+  // In local development, Vite proxies /api to the backend server
+  return '/api';
 };
 
 const API = axios.create({

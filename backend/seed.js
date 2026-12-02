@@ -8,7 +8,11 @@ dotenv.config();
 
 const seedData = async () => {
   try {
-    const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/blogsphere';
+    const isProduction = process.env.NODE_ENV === 'production';
+    const mongoUri = process.env.MONGO_URI || (isProduction ? '' : 'mongodb://127.0.0.1:27017/blogsphere');
+    if (!mongoUri) {
+      throw new Error('MONGO_URI environment variable is required in production');
+    }
     console.log('Connecting to MongoDB for seeding...');
     await mongoose.connect(mongoUri);
 

@@ -3,6 +3,16 @@ import API from '../services/api';
 
 export const AuthContext = createContext();
 
+const extractAuthErrorMessage = (error, fallbackMessage) => {
+  return (
+    error.response?.data?.message ||
+    (typeof error.response?.data === 'string' ? error.response.data : null) ||
+    (error.request
+      ? 'Network Error: Unable to reach the server. Please check your connection and try again.'
+      : error.message || fallbackMessage)
+  );
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token') || null);
@@ -49,14 +59,10 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: res.data.message || 'Login failed' };
     } catch (error) {
-      const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-      const message =
-        error.response?.data?.message ||
-        (typeof error.response?.data === 'string' ? error.response.data : null) ||
-        (error.request
-          ? `Network Error: Cannot reach server at http://${currentHost}:5000. Please ensure backend is running.`
-          : error.message || 'Login failed. Please check credentials.');
-      return { success: false, message };
+      return {
+        success: false,
+        message: extractAuthErrorMessage(error, 'Login failed. Please check credentials.')
+      };
     }
   };
 
@@ -79,14 +85,10 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: res.data.message || 'Registration failed' };
     } catch (error) {
-      const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-      const message =
-        error.response?.data?.message ||
-        (typeof error.response?.data === 'string' ? error.response.data : null) ||
-        (error.request
-          ? `Network Error: Cannot reach server at http://${currentHost}:5000. Please ensure backend is running.`
-          : error.message || 'Registration failed. Please try again.');
-      return { success: false, message };
+      return {
+        success: false,
+        message: extractAuthErrorMessage(error, 'Registration failed. Please try again.')
+      };
     }
   };
 

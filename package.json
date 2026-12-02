@@ -1,0 +1,11 @@
+{
+  "name": "blog-application-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx concurrently \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start": "npx concurrently \"npm --prefix backend run start\" \"npm --prefix frontend run dev\""
+  }
+}

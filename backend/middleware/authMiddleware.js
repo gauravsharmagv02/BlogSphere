@@ -18,7 +18,13 @@ const protect = async (req, res, next) => {
         });
       }
 
-      const secret = process.env.JWT_SECRET || 'blogsphere_super_secret_jwt_key_2026';
+      const secret = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'blogsphere_super_secret_jwt_key_2026');
+      if (!secret) {
+        return res.status(500).json({
+          success: false,
+          message: 'Server configuration error'
+        });
+      }
       const decoded = jwt.verify(token, secret);
 
       req.user = await User.findById(decoded.id).select('-password');
