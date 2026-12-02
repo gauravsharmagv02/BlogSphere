@@ -26,8 +26,9 @@ const registerUser = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
     const emailRegex = /^\S+@\S+\.\S+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(normalizedEmail)) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address'
@@ -49,7 +50,7 @@ const registerUser = async (req, res) => {
     }
 
     // Check if user already exists
-    const userExists = await User.findOne({ email: email.toLowerCase().trim() });
+    const userExists = await User.findOne({ email: normalizedEmail });
     if (userExists) {
       return res.status(400).json({
         success: false,
@@ -64,7 +65,7 @@ const registerUser = async (req, res) => {
     // Create user
     const user = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       password: hashedPassword
     });
 
@@ -115,7 +116,7 @@ const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (!email || !email.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide email and password'
@@ -123,7 +124,7 @@ const loginUser = async (req, res) => {
     }
 
     // Check for user email
-    const user = await User.findOne({ email: email.toLowerCase() });
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
 
     if (user && (await bcrypt.compare(password, user.password))) {
       const token = generateToken(user._id);

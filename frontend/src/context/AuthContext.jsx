@@ -1,5 +1,5 @@
-import React, { createContext, useState, useEffect } from 'react';
-import API from '../services/api';
+import React, { createContext, useState, useEffect, useCallback } from 'react';
+import API, { setUnauthorizedHandler } from '../services/api';
 
 export const AuthContext = createContext();
 
@@ -17,6 +17,20 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(true);
+
+  // Logout handler
+  const logout = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  // Synchronize auth state immediately when an authenticated request receives 401
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   // Check auth state on mount
   useEffect(() => {
@@ -43,7 +57,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     initializeAuth();
-  }, []);
+  }, [logout]);
 
   // Login handler
   const login = async (email, password) => {
@@ -90,14 +104,6 @@ export const AuthProvider = ({ children }) => {
         message: extractAuthErrorMessage(error, 'Registration failed. Please try again.')
       };
     }
-  };
-
-  // Logout handler
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setToken(null);
-    setUser(null);
   };
 
   return (

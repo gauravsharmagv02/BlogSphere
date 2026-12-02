@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PenTool, PlusCircle, Sparkles } from 'lucide-react';
 import API from '../services/api';
@@ -23,7 +23,7 @@ const MyBlogs = () => {
   const [blogToDelete, setBlogToDelete] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const fetchMyBlogs = async () => {
+  const fetchMyBlogs = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -41,11 +41,11 @@ const MyBlogs = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchMyBlogs();
-  }, [user]);
+  }, [fetchMyBlogs]);
 
   const handleDeleteClick = (blog) => {
     setBlogToDelete(blog);

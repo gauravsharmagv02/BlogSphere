@@ -16,6 +16,12 @@ const getBaseUrl = () => {
   return '/api';
 };
 
+let unauthorizedHandler = null;
+
+export const setUnauthorizedHandler = (handler) => {
+  unauthorizedHandler = handler;
+};
+
 const API = axios.create({
   baseURL: getBaseUrl(),
   headers: {
@@ -41,10 +47,19 @@ API.interceptors.request.use(
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Clear token if invalid or expired
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const isCredentialRequest =
+      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+    if (status === 401 && !isCredentialRequest) {
+      const hadToken = Boolean(localStorage.getItem('token'));
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+
+      if (hadToken && typeof unauthorizedHandler === 'function') {
+        unauthorizedHandler();
+      }
     }
     return Promise.reject(error);
   }

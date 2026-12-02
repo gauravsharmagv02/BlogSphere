@@ -15,3 +15,7 @@ services:
         sync: false
       - key: CLIENT_URL
         sync: false
+      - key: VERCEL_PROJECT_SLUG
+        sync: false
+      - key: VERCEL_TEAM_SLUG
+        sync: false

@@ -17,31 +17,51 @@ if (isProduction && !process.env.JWT_SECRET) {
 
 app.set('trust proxy', 1);
 
-// Dynamic CORS configuration: strict CLIENT_URL allowlist in production; localhost/LAN allowed in dev
+// Dynamic CORS configuration: strict CLIENT_URL (and optional project-scoped Vercel previews) in production; localhost/LAN allowed in dev
 const normalizeOrigin = (url) => url.trim().replace(/\/+$/, '');
 const clientUrls = process.env.CLIENT_URL
   ? process.env.CLIENT_URL.split(',').map(normalizeOrigin).filter(Boolean)
   : (isProduction ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173']);
 
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (like health checks, curl, server-to-server)
-    if (!origin) return callback(null, true);
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const vercelProjectSlug = process.env.VERCEL_PROJECT_SLUG
+  ? process.env.VERCEL_PROJECT_SLUG.trim().toLowerCase()
+  : '';
+const vercelTeamSlug = process.env.VERCEL_TEAM_SLUG
+  ? process.env.VERCEL_TEAM_SLUG.trim().toLowerCase()
+  : '';
 
-    const normalizedOrigin = normalizeOrigin(origin);
-    const isExplicitlyAllowed = clientUrls.includes(normalizedOrigin);
+// Restrict Vercel preview URLs strictly to the configured project/team rather than allowing all *.vercel.app origins
+const vercelPreviewPattern = vercelProjectSlug
+  ? vercelTeamSlug
+    ? new RegExp(`^https://${escapeRegex(vercelProjectSlug)}(-[a-z0-9-]+)?-${escapeRegex(vercelTeamSlug)}\\.vercel\\.app$`)
+    : new RegExp(`^https://${escapeRegex(vercelProjectSlug)}(-[a-z0-9-]+)?\\.vercel\\.app$`)
+  : null;
 
-    if (isProduction) {
-      if (isExplicitlyAllowed) {
-        return callback(null, true);
-      }
-      return callback(new Error(`CORS Policy: Origin ${origin} not allowed`), false);
-    }
+const isOriginAllowed = (origin) => {
+  if (!origin) return true;
 
+  const normalizedOrigin = normalizeOrigin(origin);
+  if (clientUrls.includes(normalizedOrigin)) {
+    return true;
+  }
+
+  if (vercelPreviewPattern && vercelPreviewPattern.test(normalizedOrigin)) {
+    return true;
+  }
+
+  if (!isProduction) {
     const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin);
     const isLanIp = /^http:\/\/(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(normalizedOrigin);
+    return isLocalhost || isLanIp;
+  }
 
-    if (isExplicitlyAllowed || isLocalhost || isLanIp) {
+  return false;
+};
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (isOriginAllowed(origin)) {
       return callback(null, true);
     }
     return callback(new Error(`CORS Policy: Origin ${origin} not allowed`), false);
@@ -100,4 +120,8 @@ const startServer = async () => {
   });
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, startServer, isOriginAllowed };
